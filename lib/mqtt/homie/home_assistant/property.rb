@@ -130,6 +130,14 @@ module MQTT
                                  **kwargs)
         end
 
+        def hass_text(**kwargs)
+          raise ArgumentError, "Property must be a string" unless datatype == :string
+          raise ArgumentError, "Property must be settable" unless settable?
+
+          hass_property(kwargs)
+          publish_hass_component(platform: :text, **kwargs)
+        end
+
         def publish
           super.tap do
             @pending_hass_registrations&.each do |(object_id, kwargs)|

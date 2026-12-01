@@ -103,4 +103,22 @@ RSpec.describe MQTT::Homie::HomeAssistant::Property do
       end
     end
   end
+
+  describe "#hass_text" do
+    let(:platform) { "text" }
+    let(:datatype) { :string }
+    let(:format) { nil }
+    let(:retained) { true }
+    let(:block) { ->(_) {} }
+
+    it "publishes command and state topics for a writable string" do
+      expect_publish({
+                       "cmd_t" => "homie/device/node/property/set",
+                       "stat_t" => "homie/device/node/property",
+                       "max" => 16
+                     })
+
+      property.hass_text(max: 16)
+    end
+  end
 end
