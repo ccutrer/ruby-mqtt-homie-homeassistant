@@ -55,6 +55,38 @@ module MQTT
           publish_hass_component(platform: :climate, **kwargs)
         end
 
+        def hass_cover(control_property = nil,
+                       position_property: nil,
+                       state_property: nil,
+                       position_closed: 0,
+                       position_open: 100,
+                       **kwargs)
+          control = resolve_property(control_property)
+          position = resolve_property(position_property)
+          raise ArgumentError, "Cover control property must be settable" if control && !control.settable?
+
+          if position
+            raise ArgumentError, "Cover position property must be retained" unless position.retained?
+
+            min, max = [position_closed, position_open].minmax
+            range = position.range if %i[integer float].include?(position.datatype)
+            unless range && (min..max).cover?(range)
+              raise ArgumentError, "Cover position property must be numeric with a range within #{min}..#{max}"
+            end
+          end
+
+          state = resolve_property(state_property)
+          kwargs[:command_topic] = "#{control.topic}/set" if control
+          kwargs[:position_topic] = position.topic if position
+          kwargs[:set_position_topic] = "#{position.topic}/set" if position&.settable?
+          kwargs[:state_topic] = state.topic if state
+          if kwargs[:set_position_topic] && !kwargs[:position_topic]
+            raise ArgumentError, "set_position_topic requires position_topic"
+          end
+
+          publish_hass_component(platform: :cover, position_closed:, position_open:, **kwargs)
+        end
+
         def hass_fan(property,
                      oscillation_property: nil,
                      preset_mode_property: nil,
